@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
 )
 
 /*
@@ -71,7 +70,7 @@ func getMenu(w http.ResponseWriter, r *http.Request) {
 
 func getItem(w http.ResponseWriter, r *http.Request) {
 	item_name := r.PathValue("name")
-	requestedItem, _, err := getItembyName(item_name)
+	requestedItem, _, err := GetItembyName(item_name)
 	if err != nil {
 		w.Header().Set("Content-type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -138,7 +137,7 @@ func updateItem(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&reqBody)
 
 	// error handling
-	if err != nil || reqBody.Name == nil{
+	if err != nil || reqBody.Name == nil {
 		w.Header().Set("Content-type", "application/json")
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		json.NewEncoder(w).Encode(Response{
@@ -149,7 +148,7 @@ func updateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// get the requested item's index
-	_, reqItemIndex, err := getItembyName(*reqBody.Name)
+	_, reqItemIndex, err := GetItembyName(*reqBody.Name)
 	if err != nil {
 		w.Header().Set("Content-type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -174,14 +173,14 @@ func updateItem(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(Response{
 		Status:  "success",
 		Message: "Updated Item successfully",
-		Data: append([]Item{}, Items[*reqItemIndex]),
+		Data:    append([]Item{}, Items[*reqItemIndex]),
 	})
 }
 
 // DELETE Route
 func deleteItem(w http.ResponseWriter, r *http.Request) {
 	item_name := r.PathValue("name")
-	poppedItem, err := deleteItemByName(item_name)
+	poppedItem, err := DeleteItemByName(item_name)
 	if err != nil {
 		w.Header().Set("Content-type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -198,40 +197,4 @@ func deleteItem(w http.ResponseWriter, r *http.Request) {
 		Message: "Deleted item successfully",
 		Data:    []Item{poppedItem},
 	})
-}
-
-// ====    HELPERS    ====
-// get Item by name (case-insensitive)
-func getItembyName(item_name string) (Item, *int, error) {
-	item_name = strings.ToLower(item_name)
-
-	// loop over items ([]Item)
-	for index, item := range Items {
-		existingItemName := strings.ToLower(item.Name)
-		// if requested item name matches current item name
-		// return the Item matched
-		if existingItemName == item_name {
-			return Items[index], &index, nil
-		}
-	}
-	return Item{}, nil, fmt.Errorf("Item %s not found", item_name)
-}
-
-func deleteItemByName(item_name string) (Item, error) {
-	// find item index
-	item_name = strings.ToLower(item_name)
-
-	// loop over items ([]Item)
-	for index, item := range Items {
-		existingItemName := strings.ToLower(item.Name)
-		var requestedItem Item
-		// if requested item is found then pop and return it
-		if existingItemName == item_name {
-			requestedItem = Items[index]
-			Items = append(Items[:index], Items[index+1:]...)
-			return requestedItem, nil
-		}
-	}
-	return Item{}, fmt.Errorf("Item %s not found", item_name)
-	// pop the item
 }
